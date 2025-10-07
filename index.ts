@@ -1,10 +1,12 @@
-import { SHA256 } from "bun";
 import express from "express";
-import Jwt from "jsonwebtoken"
-import { HDNodeWallet, Wallet} from "ethers"
-import { SEED } from "./config";
+import Jwt from "jsonwebtoken";
+import { HDNodeWallet } from "ethers";
+import { SEED } from "./config.js";
 import { mnemonicToSeedSync } from "bip39";
+import { Client } from "pg";
 
+const client = new Client("postgres://postgres:ilovecharu@localhost:5432/postgres");
+await client.connect();
 
 const seed = mnemonicToSeedSync(SEED);
 const app = express();
@@ -12,30 +14,27 @@ const privateKey = "new-secret-key";
 
 app.use(express.json());
 
-app.post("/signup", (req, res) => {
-    const UserId = 1;
-    const HDNode = HDNodeWallet.fromSeed(seed);
-    
-    const child = HDNode.derivePath(`m/44'/60'/${UserId}'/0`);
+app.post("/signup", async (req, res) => {
+  const { username, password } = req.body;
 
-    console.log(child)
-    // const username = req.body.username;
-    // const password = req.body.password;
+  const result = await client.query(
+    "INSERT INTO binanceUsers (username, password, depositAddress, privateKey, balance) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [username, password, " ", " ", 0]
+  );
 
-    // if(!username || password) {
-    //     alert("username and password required");
-    // }
+  const userId = result.rows[0].id;
 
-    // const token = Jwt.sign({ username, password }, privateKey, { algorithm: "HS256" });
-    // res.status(200).json({ token });
+  const HDNode = HDNodeWallet.fromSeed(seed);
+  const child = HDNode.derivePath(`m/44'/60'/0'/0/${userId}`);
 
-    res.json({
-        UserId
-    })
+  await client.query(
+    "UPDATE binanceUsers SET depositAddress=$1, privateKey=$2 WHERE id=$3",
+    [child.address, child.privateKey, userId]
+  );
+
+  console.log(child.address, child.privateKey);
+
+  res.json({ userId, address: child.address });
 });
 
-app.get("/depositAddress/:username", (req, res) => {
-    
-})
-
-app.listen(3000);
+app.listen(3000, () => console.log("Server running on port 3000"));

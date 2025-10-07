@@ -16,10 +16,12 @@
   },
   "dependencies": {
     "@types/bip39": "^3.0.4",
+    "@types/pg": "^8.15.5",
     "bip39": "^3.1.0",
     "ethers": "^6.15.0",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
-    "jwt": "^0.2.0"
+    "jwt": "^0.2.0",
+    "pg": "^8.16.3"
   }
 }
